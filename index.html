@@ -58,10 +58,25 @@ article button{margin-top:3px}#help{padding:10px}
 .editing .picked{border-color:#ffda36;box-shadow:0 0 0 4px #08193480;z-index:1}
 #notice{pointer-events:none;position:absolute;top:25%;left:30%;background:#081934;padding:8px}
 @media(max-height:520px),(max-width:520px){#settings{top:calc(4% + 44px)}#editor button{padding:8px 6px}}
+
+#splash{position:absolute;inset:0;z-index:9;background:#081934;display:grid;place-content:center;text-align:center}
+#splash div{font:18px Arial;letter-spacing:3px;margin-top:20px}
+.brand{position:absolute;bottom:2.4%;left:50%;transform:translateX(-50%);font:bold clamp(10px,2vmin,16px) Arial;letter-spacing:.28em;color:white;text-shadow:0 1px 4px #081934;opacity:.9;pointer-events:none}
+#help[hidden]~.homeOnly{display:none}
+#policies{position:absolute;right:2%;bottom:1%;background:#081934ed;border-radius:10px;font-size:clamp(11px,1.8vmin,14px)}
+#policies button{padding:10px}
+#modal{max-height:92%;overflow:auto}
+#modal.legal{width:min(640px,90%);text-align:left;font-size:15px}
+#modal.legal h2{font-size:30px}
+#modal.legal button{position:sticky;bottom:0;margin:0;height:42px}
+@media(max-aspect-ratio:3/2),(max-height:450px){#policies button{display:block;width:100%;padding:6px}}
 </style>
+<div id="splash"><h1>RONDO<em>.</em></h1><div>Loading pitch…</div><span class="brand">NOOBNOT</span></div>
 <canvas id="field" aria-hidden="true"></canvas><span hidden id="fieldError">Field unavailable. Download and open the complete HTML file.</span><canvas id="pitch"></canvas>
 <section id="menu"><small>MAN IN THE MIDDLE</small><h1>RONDO<em>.</em></h1><div id="rules"></div><button class="primary" onclick="start()">START MATCH　➜</button></section>
 <button id="help" onclick="info()">ⓘ　How to play</button><button id="settings" onclick="editPads()">⚙ Controls</button>
+<span class="homeOnly brand">NOOBNOT</span>
+<nav id="policies" class="homeOnly"><button onclick="policy(true)">Privacy Policy</button><button onclick="policy(false)">Terms &amp; Conditions</button></nav>
 <div hidden id="hud"><div id="score"></div><button id="pause" onclick="stopGame()">❚❚</button><div class="pad" id="stick" aria-label="Move and aim"><div id="knob"></div></div>
 <button class="pad" id="kick">Pass</button>
 <button class="pad" id="trap">Control</button>
@@ -3703,10 +3718,11 @@ async function renderField(){
  field.getContext('2d').drawImage(bitmap,0,0)
  bitmap.close?.()
 }
+const splashStart=performance.now()
 renderField().catch(error=>{
  console.error(error)
  document.getElementById('fieldError').hidden=false
-})
+}).finally(()=>setTimeout(()=>document.getElementById('splash').remove(),Math.max(0,1200-performance.now()+splashStart)))
 
 const ctx=pitch.getContext('2d'),labels=['Passers','Touches','Boundary','Duration','Difficulty'],options=[[3,4,5],['Free play','One touch','Two touches','Three touches'],['Lines','Cones','Slippers & stones'],[1,2,3,5],['Easy','Normal','Hard']],v=[2,2,0,2,1]
 const icons=['M2 20v-2a6 6 0 0112 0v2 M16 5a4 4 0 010 8q6 0 6 7 M12 7a4 4 0 11-8 0 4 4 0 018 0','M2 18h20v-4l-9-3-5-6H4z M3 15h18 M11 9l-2 3','M2 21h20M5 20L11 3h2l6 17M8 12h8M7 16h10','M20 14a8 8 0 11-16 0 8 8 0 0116 0M9 2h6M12 6V2M12 14V9','M3 19a10 10 0 1118 0H3M12 15l5-7M6 13h2M12 6v2']
@@ -3821,7 +3837,23 @@ function dash(){
 function reset(){releaseStick();controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0}
 function home(){run=false;modal.hidden=hud.hidden=true;menu.hidden=help.hidden=false;setup()}
 function start(){reset();left=60*options[3][v[3]];count=best=0;menu.hidden=help.hidden=true;hud.hidden=false;positionPads();modal.hidden=true;run=true}
-function dialog(title,msg,label,action){releaseStick();run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(title==='PAUSED'?'<button onclick="editPads()">Controls</button>':'')+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
+function dialog(title,msg,label,action){modal.classList.remove('legal');releaseStick();run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(title==='PAUSED'?'<button onclick="editPads()">Controls</button>':'')+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
+function policy(privacy){
+ const body=privacy?
+ `<p>Rondo by NOOBNOT runs offline. The game does not collect or transmit personal information. It has no accounts, advertising, analytics or tracking tools and does not request access to contacts, location, camera or microphone.</p>
+ <p><strong>Local storage</strong> — When you save your controls, their positions and sizes stay in the app or browser on this device. Scores and match progress stay in memory during play.</p>
+ <p><strong>Your choices</strong> — Use Controls → Reset → Save to restore defaults. Clear the app’s storage or your browser’s site data to remove saved settings. Uninstalling the Android app removes its local data.</p>
+ <p>If you use a website or download service to get the game, that service may process connection data under its own privacy policy. This policy covers the game itself.</p>`:
+ `<p>These terms apply to Rondo by NOOBNOT. By playing, you agree to these terms. If you disagree, you can stop using the game and remove it.</p>
+ <p><strong>Use</strong> — You may install and play this version for personal, noncommercial use. Follow applicable laws and respect other people’s rights. Do not misrepresent the game as your own or distribute harmful copies.</p>
+ <p><strong>Rights</strong> — The game and its assets remain subject to their respective owners’ rights. Separate licenses, including the SIL Open Font License for Barlow Condensed, continue to apply.</p>
+ <p><strong>Availability</strong> — The game is provided as is. Compatibility, uninterrupted play and retention of local settings are not guaranteed. Nothing here limits rights or remedies that cannot legally be excluded.</p>`
+ modal.classList.add('legal')
+ modal.innerHTML='<h2>'+(privacy?'Privacy Policy':'Terms &amp; Conditions')+'</h2>'+body+'<p>For questions, contact NOOBNOT through the GitHub repository noob-not/Man-in-the-Middle-Rondo. Avoid sharing personal information in public issues.</p><button class="primary" id="closePolicy">Back to home</button>'
+ modal.hidden=false
+ modal.scrollTop=0
+ document.getElementById('closePolicy').onclick=()=>{modal.hidden=true;modal.classList.remove('legal')}
+}
 function info(){dialog('HOW TO PLAY','Drag the joystick to dribble. Nudge it slightly to aim without moving. Press Pass or tap a teammate. Dash bursts in your movement direction. Control settles the ball and slows the timer in two- and three-touch games. Control follows the ball. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
 function stopGame(){if(run)dialog('PAUSED',count+' passes · Best streak '+best,'RESUME','modal.hidden=true;run=true')}
 document.onvisibilitychange=()=>{if(document.hidden)stopGame()}
