@@ -12,10 +12,10 @@ On a phone, hold the screen sideways. Choose your rules and select **Start Match
 
 | Input | Action |
 | --- | --- |
-| Joystick | Aim at a teammate. The selected number turns yellow. |
+| Joystick | Drag to move the ball carrier. Nudge lightly to aim without moving. The yellow number marks the receiver. Control follows the ball after a pass. |
 | Pass | Kick to the selected teammate. |
 | Tap or click a teammate, or press 1–5 | Pass directly to that player. |
-| Dash | Take a quick step toward the selected teammate once per possession. |
+| Dash | Burst in the joystick direction once per possession. With the stick centered, dash toward the selected teammate. |
 | Control | Settle the ball and slow the touch timer. Unavailable in one-touch mode. |
 | Pause or Esc | Pause or resume the match. |
 
