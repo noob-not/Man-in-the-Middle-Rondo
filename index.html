@@ -19,7 +19,7 @@ b{width:38%;text-align:center;font-size:.95em}
 article{top:50%;transform:translate(-50%,-50%);width:min(390px,92%);padding:30px;line-height:1.55;box-shadow:0 6px 25px #02132a55}h2{font:40px sport;margin:0}article button{margin-top:16px}
 
 #hud{--u:clamp(54px,min(12vh,11vw),118px)}
-.pad{position:absolute;width:var(--u);height:var(--u);bottom:5%;right:4%;border-radius:50%;border:3px solid #ffffffae;background:#11284254;box-shadow:inset 0 0 16px #fff3,0 3px 10px #12223830;text-shadow:0 1px 4px #152232;font-size:clamp(12px,calc(var(--u)*.21),24px);touch-action:none;padding:0;backdrop-filter:blur(2px)}
+.pad{-webkit-touch-callout:none;position:absolute;width:var(--u);height:var(--u);bottom:5%;right:4%;border-radius:50%;border:3px solid #ffffffae;background:#11284254;box-shadow:inset 0 0 16px #fff3,0 3px 10px #12223830;text-shadow:0 1px 4px #152232;font-size:clamp(12px,calc(var(--u)*.21),24px);touch-action:none;padding:0;backdrop-filter:blur(2px)}
 .pad:active{background:#ffd63399;border-color:white}
 .pad:disabled{opacity:.48}
 #kick,#trap{right:calc(4% + var(--u)*1.12)}
@@ -51,9 +51,9 @@ article button{margin-top:3px}#help{padding:10px}
 <section id="menu"><small>MAN IN THE MIDDLE</small><h1>RONDO<em>.</em></h1><div id="rules"></div><button class="primary" onclick="start()">START MATCH　➜</button></section>
 <button id="help" onclick="info()">ⓘ　How to play</button>
 <div hidden id="hud"><div id="score"></div><button id="pause" onclick="stopGame()">❚❚</button><div class="pad" id="stick" aria-label="Move and aim"><div id="knob"></div></div>
-<button class="pad" id="kick" onclick="pass(aim)">Pass</button>
-<button class="pad" id="trap" onclick="controlBall()">Control</button>
-<button class="pad" id="burst" onclick="dash()">Dash</button><footer id="tip"></footer></div>
+<button class="pad" id="kick">Pass</button>
+<button class="pad" id="trap">Control</button>
+<button class="pad" id="burst">Dash</button><footer id="tip"></footer></div>
 <article hidden id="modal"></article>
 <script type="application/octet-stream" id="fieldData">
 iVBORw0KGgoAAAANSUhEUgAABogAAAOtCAIAAAA95HBeAABcZmNhQlgAAFxmanVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAXEBqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmExMWM2MTNiLTU2ZDYtNGRiZS1hZDU0LWEwOTU5YTM1ZDMzNAAAAAx8anVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAJ0Wp1bWIAAAA7anVtZEDLDDK7ikidpwsq1vR/Q2kTYzJwYS5pY29uAAAAABhjMnNo2H6fpO92xXti7NOVReAxPQAAABdiZmRiAGltYWdlL3N2Zyt4bWwAAAAJd2JpZGI8c3ZnIHdpZHRoPSI3MTYiIGhlaWdodD0iNzE2IiB2aWV3Qm94PSIwIDAgNzE2IDcxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTUwOC43NDkgMzE3LjM5OUM1MTYuNzc3IDI4Ny4zMTQgNTA4Ljk5MSAyNTMuODg0IDQ4NS4zODkgMjMwLjI4MkM0NjEuNzg4IDIwNi42ODEgNDI4LjM2IDE5OC44OTUgMzk4LjI3MyAyMDYuOTIzQzM3Ni4yMzEgMTg0LjkyOCAzNDMuMzkgMTc0Ljk1NiAzMTEuMTQ4IDE4My41OTZDMjc4LjkwNiAxOTIuMjM0IDI1NS40NSAyMTcuMjkyIDI0Ny4zNiAyNDcuMzYxQzIxNy4yOTEgMjU1LjQ1MSAxOTIuMjMzIDI3OC45MSAxODMuNTk1IDMxMS4xNDlDMTc0Ljk1NyAzNDMuMzkxIDE4NC45MjcgMzc2LjIzMiAyMDYuOTI0IDM5OC4yNzRDMTk4Ljg5NiA0MjguMzU5IDIwNi42ODMgNDYxLjc4OSAyMzAuMjg0IDQ4NS4zOTFDMjUzLjg4
@@ -3740,8 +3740,22 @@ function selectReceiver(){
  const from=target>=0?target:holder
  aim=(from+1)%points.length
 }
+// Secondary touches may never emit click. Act on contact and reserve
+// zero-detail clicks for keyboard and assistive activation.
+function bindAction(button,action){
+ button.onpointerdown=e=>{
+   if(button.disabled||!run||e.button!==0)return
+   e.preventDefault()
+   action()
+ }
+ button.onclick=e=>{if(e.detail===0&&!e.pointerType)action()}
+}
+bindAction(kick,()=>pass(aim))
+bindAction(trap,controlBall)
+bindAction(burst,dash)
 stick.onpointerdown=e=>{
  if(pointer!==null||!run)return
+ e.preventDefault()
  pointer=e.pointerId
  stick.setPointerCapture(pointer)
  steer(e)
@@ -3765,8 +3779,9 @@ function steer(e){
  })
 }
 stick.onpointermove=steer
-stick.onlostpointercapture=releaseStick
-stick.onpointercancel=releaseStick
+stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
+ if(e.pointerId===pointer)releaseStick()
+}
 window.addEventListener('blur',releaseStick)
 function controlBall(){
  if(!run||delay||controlled||v[1]===1)return
