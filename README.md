@@ -23,7 +23,9 @@ For a first-time pass, select the next receiver while the ball is still travelli
 
 ## Match options
 
-Choose 3–5 passers, one of three difficulty levels and a 1, 2, 3 or 5 minute match. Mark the boundary with lines, cones, or slippers and stones.
+The layout changes automatically with the number of passers. Three form a triangle, four a square and five a circle. The defender starts in the middle.
+
+Choose one of three difficulty levels and a 1, 2, 3 or 5 minute match. Mark the boundary with lines, cones, or slippers and stones.
 
 Each allowed touch gives you 0.95 seconds to pass. Free play removes the touch timer, but the defender can still win the ball.
 
