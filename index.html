@@ -80,6 +80,7 @@ progress::-webkit-progress-value{background:#ffda36}
 #soundMenu button{padding:10px;background:#081934;border-radius:10px;font-size:14px}
 #help[hidden]~#soundMenu{display:none}
 @media(max-height:520px),(max-width:520px){#soundMenu{top:calc(4% + 91px)}#soundMenu button{font-size:12px;padding:8px}}
+#hud:not(.editing) #trap[aria-pressed=true]{background:#ffda36;color:#081934;border-color:white;text-shadow:none;box-shadow:0 0 0 4px #ffda3666}
 </style>
 <div id="splash"><strong>MAN IN THE MIDDLE</strong><h1>RONDO<em>.</em></h1><progress id="loadingBar" max="1" value="0"></progress><div>Loading pitch…</div><span class="brand">NOOBNOT</span></div>
 <canvas id="field" aria-hidden="true"></canvas><span hidden id="fieldError">Field unavailable. Download and open the complete HTML file.</span><canvas id="pitch"></canvas>
@@ -4501,7 +4502,7 @@ function insidePitch(q){
 function dribble(dt){
  const p=points[holder],q={...p}
  if(slide)move(q,slide,dt*2.6)
- else {q.x+=drive.x*dt*.87;q.y+=drive.y*dt*.87}
+ else {const step=dt*(controlled?.46:.87);q.x+=drive.x*step;q.y+=drive.y*step}
  const dest=insidePitch(q)
  if(points.every(other=>other===p||dist(dest,other)>.38||dist(dest,other)>dist(p,other)))Object.assign(p,dest)
  else slide=null
@@ -4555,12 +4556,28 @@ stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
  if(e.pointerId===pointer)releaseStick()
 }
 window.addEventListener('blur',releaseStick)
-function controlBall(){
- if(!run||delay||controlled||v[1]===1)return
- if(target>=0){queued=-1;trapping=true;return}
- controlled=true;hold=0;slide=null;ball={...points[holder]}
+let trapping=false,settled=false
+function showControl(){
+ trap.disabled=v[1]===1||delay>0
+ trap.setAttribute('aria-pressed',String(controlled||trapping))
+ trap.textContent=v[1]===1?'1 touch':'Control'
 }
-let trapping=false
+function controlBall(){
+ if(!run||delay||v[1]===1)return
+ if(target>=0){
+   trapping=!trapping
+   if(trapping)queued=-1
+ }else{
+   controlled=!controlled
+   if(controlled){
+     slide=null
+     if(!settled)hold=0
+     settled=true
+     impact(true)
+   }
+ }
+ showControl()
+}
 function dash(){
  if(!run||delay||target>=0||dashed)return
  dashed=true
@@ -4571,7 +4588,7 @@ function dash(){
  slide=insidePitch(q)
  if(dist(p,slide)<.01){slide=null;dashed=false}
 }
-function reset(){releaseStick();controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0}
+function reset(){releaseStick();settled=controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0;showControl()}
 function home(){run=false;modal.hidden=hud.hidden=true;menu.hidden=help.hidden=false;setup()}
 function start(){unlock();reset();left=60*options[3][v[3]];count=best=0;menu.hidden=help.hidden=true;hud.hidden=false;positionPads();modal.hidden=true;run=true;syncSound()}
 function dialog(title,msg,label,action){modal.classList.remove('legal');releaseStick();run=false;syncSound();modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(title==='PAUSED'?'<button class="musicToggle">Music on</button><button class="fxToggle">Ball sounds on</button><button onclick="editPads()">Controls</button>':'')+(hud.hidden?'':'<button onclick="home()">Match setup</button>');syncSound()}
@@ -4591,7 +4608,7 @@ function policy(privacy){
  modal.scrollTop=0
  document.getElementById('closePolicy').onclick=()=>{modal.hidden=true;modal.classList.remove('legal')}
 }
-function info(){dialog('HOW TO PLAY','Drag the joystick to dribble. Nudge it slightly to aim without moving. Press Pass or tap a teammate. Dash bursts in your movement direction. Control settles the ball and slows the timer in two- and three-touch games. Control follows the ball. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
+function info(){dialog('HOW TO PLAY','Drag the joystick to dribble. Nudge it slightly to aim without moving. Press Pass or tap a teammate. Dash bursts in your movement direction. Tap Control for slower, protected dribbling. Tap again to release. During a pass, tap Control to trap on arrival. Unavailable in one-touch mode. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
 function stopGame(){if(run)dialog('PAUSED',count+' passes · Best streak '+best,'RESUME','modal.hidden=true;run=true')}
 document.onvisibilitychange=()=>{if(document.hidden)stopGame()}
 function pass(i){if(!run||delay||!points[i])return;if(target>=0){trapping=false;queued=i===target?-1:i;return}if(i!==holder){impact();target=i;hold=0;slide=null;controlled=false;selectReceiver()}}
@@ -4607,12 +4624,12 @@ if(target<0)dribble(dt)
 move(d,ball,dt*[.45,.68,.94][v[4]])
 if(target>=0){move(ball,points[target],dt*3.15)}
 else hold+=dt*(controlled?.55:1)
-let stolen=dist(d,ball)<.165
-if(stolen||v[1]&&hold>.95*v[1]){delay=1.1;tip.textContent=stolen?'Intercepted!':'Too many touches!';return}
-if(target>=0&&dist(ball,points[target])<.001){holder=target;target=-1;controlled=trapping;trapping=dashed=false;impact(true);count++;best=Math.max(best,++chain);pass(queued);queued=-1}
-trap.disabled=v[1]===1||controlled||trapping
+let stolen=dist(d,ball)<(controlled?.105:.165)
+if(stolen||v[1]&&hold>.95*v[1]){delay=1.1;showControl();tip.textContent=stolen?'Intercepted!':'Too many touches!';return}
+if(target>=0&&dist(ball,points[target])<.001){holder=target;target=-1;settled=controlled=trapping;trapping=dashed=false;impact(true);count++;best=Math.max(best,++chain);pass(queued);queued=-1}
+showControl()
 burst.disabled=dashed||target>=0
-tip.textContent=trapping||controlled?'Ball controlled':queued>=0?'Queued pass to '+(queued+1):'Move with joystick  •  Pass to '+(aim+1)
+tip.textContent=trapping?'Control on arrival':controlled?'Close control  •  Tap again to release':queued>=0?'Queued pass to '+(queued+1):'Move with joystick  •  Pass to '+(aim+1)
 }
 let X,Y,R,S,H
 const c=ctx,navy='#101933',yellow='#ffda36',tau=2*Math.PI
@@ -4690,7 +4707,11 @@ else if(j%3)oval(x,y-2,7,5,'#96948c')
 else{oval(x,y,5,10,navy);path([x-4,y,x,y-5,x+4,y],'#49bcff',2)}}
 points.concat(d).map((p,i)=>[p,p===d?-1:i]).sort((a,b)=>a[0].y-b[0].y).forEach(([p,i])=>person(p,i,t))
 let [x,y]=pos(ball),r=Math.max(8,H*.115)
-if(target<0)x+=(ball.x>0?-1:1)*H*.29
+if(target<0){
+ const side=controlled?(ball.x>=d.x?1:-1):(ball.x>0?-1:1)
+ x+=side*H*(controlled?.15:.29)
+ if(controlled)oval(x,y-r,r+3,r+3,yellow,2)
+}
 oval(x,y,r*1.2,r*.38,'#11252466');c.save();c.translate(x,y-r);if(target>=0)c.rotate(t/65)
 oval(0,0,r+1,r+1,navy);oval(0,0,r,r,'white');for(let i=0;i<5;i++){c.rotate(tau/5);path([0,0,0,r],navy,1);oval(0,r*.87,r*.29,r*.18,navy)}oval(0,0,r*.36,r*.36,navy);c.restore()
 }
@@ -4723,7 +4744,7 @@ function editPads(){
  menu.hidden=help.hidden=modal.hidden=true
  hud.hidden=editor.hidden=false
  hud.classList.add('editing')
- trap.disabled=burst.disabled=false
+ trap.textContent="Control";trap.disabled=burst.disabled=false
  positionPads()
  choosePad(stick)
 }

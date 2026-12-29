@@ -1,6 +1,10 @@
-# Rondo v1.2 · Android build 4
+# Rondo v1.2 · Android build 5
 
 [Download Rondo.apk](https://github.com/noob-not/Man-in-the-Middle-Rondo/raw/refs/heads/main/Rondo.apk)
+
+## Build 5
+
+Control now toggles close dribbling and tighter protection, including in Free Play. The button lights up when active. Tap during a pass to trap on arrival. One-touch mode disables Control.
 
 ## Changes since v1.0
 

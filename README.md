@@ -18,7 +18,7 @@ Open **Controls** from setup or pause. Drag a control to move it, then use the s
 | Pass | Kick to the selected teammate. |
 | Tap or click a teammate, or press 1–5 | Pass directly to that player. |
 | Dash | Burst in the joystick direction once per possession. With the stick centered, dash toward the selected teammate. |
-| Control | Settle the ball and slow the touch timer. Unavailable in one-touch mode. |
+| Control | Tap to shield the ball and dribble more slowly. Tap again to release. During a pass, tap to trap on arrival. The first activation per possession resets the touch timer, which runs slower while active. Unavailable in one-touch mode. |
 | Pause or Esc | Pause or resume the match. |
 
 For a first-time pass, select the next receiver while the ball is still travelling.
