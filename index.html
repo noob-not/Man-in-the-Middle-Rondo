@@ -46,14 +46,33 @@ article{max-height:96vmin;overflow:auto}
 article{width:min(540px,90%);padding:12px;font-size:14px}h2{font-size:28px}
 article button{margin-top:3px}#help{padding:10px}
 }
-#field{object-fit:contain;pointer-events:none}#fieldError{position:absolute;bottom:0;left:35%;background:#081934;z-index:2}</style>
+#field{object-fit:contain;pointer-events:none}#fieldError{position:absolute;bottom:0;left:35%;background:#081934;z-index:2}
+#settings{position:absolute;right:3%;top:calc(4% + 56px);background:#081934;color:#ffda36;padding:12px 16px;border-radius:12px}
+#help[hidden]+#settings,.editing #pause,.editing #tip,.editing #score{display:none}
+#editor:not([hidden]){display:flex;align-items:center;justify-content:center;gap:1vw;position:absolute;top:2%;left:50%;transform:translateX(-50%);background:#081934;padding:8px 12px;border-radius:14px;font-size:clamp(12px,2.2vmin,17px);white-space:nowrap}
+#editor button{padding:10px;border-radius:8px}
+#editor #savePads{background:#ffda36;color:#081934}
+#sizeInput{width:19vmax;max-width:260px;accent-color:#ffda36;touch-action:none}
+#padName,#amount{color:#ffda36}
+.editing .pad{cursor:grab;background:#081934a8}
+.editing .picked{border-color:#ffda36;box-shadow:0 0 0 4px #08193480;z-index:1}
+#notice{pointer-events:none;position:absolute;top:25%;left:30%;background:#081934;padding:8px}
+@media(max-height:520px),(max-width:520px){#settings{top:calc(4% + 44px)}#editor button{padding:8px 6px}}
+</style>
 <canvas id="field" aria-hidden="true"></canvas><span hidden id="fieldError">Field unavailable. Download and open the complete HTML file.</span><canvas id="pitch"></canvas>
 <section id="menu"><small>MAN IN THE MIDDLE</small><h1>RONDO<em>.</em></h1><div id="rules"></div><button class="primary" onclick="start()">START MATCH　➜</button></section>
-<button id="help" onclick="info()">ⓘ　How to play</button>
+<button id="help" onclick="info()">ⓘ　How to play</button><button id="settings" onclick="editPads()">⚙ Controls</button>
 <div hidden id="hud"><div id="score"></div><button id="pause" onclick="stopGame()">❚❚</button><div class="pad" id="stick" aria-label="Move and aim"><div id="knob"></div></div>
 <button class="pad" id="kick">Pass</button>
 <button class="pad" id="trap">Control</button>
 <button class="pad" id="burst">Dash</button><footer id="tip"></footer></div>
+<div hidden id="editor">
+<div>Drag to move<br><span id="padName"></span> size</div>
+<input id="sizeInput" type="range" min="70" max="180" step="5" aria-label="Control size"><span id="amount"></span>
+<button onclick="draft={};positionPads();choosePad(stick)">Reset</button>
+<button onclick="finishPads(false)">Cancel</button>
+<button id="savePads" onclick="finishPads(true)">Save</button></div>
+<div id="notice" hidden>Storage unavailable. Saved for this session only.</div>
 <article hidden id="modal"></article>
 <script type="application/octet-stream" id="fieldData">
 iVBORw0KGgoAAAANSUhEUgAABogAAAOtCAIAAAA95HBeAABcZmNhQlgAAFxmanVtYgAAAB5qdW1kYzJwYQARABCAAACqADibcQNjMnBhAAAAXEBqdW1iAAAAR2p1bWRjMm1hABEAEIAAAKoAOJtxA3VybjpjMnBhOmExMWM2MTNiLTU2ZDYtNGRiZS1hZDU0LWEwOTU5YTM1ZDMzNAAAAAx8anVtYgAAAClqdW1kYzJhcwARABCAAACqADibcQNjMnBhLmFzc2VydGlvbnMAAAAJ0Wp1bWIAAAA7anVtZEDLDDK7ikidpwsq1vR/Q2kTYzJwYS5pY29uAAAAABhjMnNo2H6fpO92xXti7NOVReAxPQAAABdiZmRiAGltYWdlL3N2Zyt4bWwAAAAJd2JpZGI8c3ZnIHdpZHRoPSI3MTYiIGhlaWdodD0iNzE2IiB2aWV3Qm94PSIwIDAgNzE2IDcxNiIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggZD0iTTUwOC43NDkgMzE3LjM5OUM1MTYuNzc3IDI4Ny4zMTQgNTA4Ljk5MSAyNTMuODg0IDQ4NS4zODkgMjMwLjI4MkM0NjEuNzg4IDIwNi42ODEgNDI4LjM2IDE5OC44OTUgMzk4LjI3MyAyMDYuOTIzQzM3Ni4yMzEgMTg0LjkyOCAzNDMuMzkgMTc0Ljk1NiAzMTEuMTQ4IDE4My41OTZDMjc4LjkwNiAxOTIuMjM0IDI1NS40NSAyMTcuMjkyIDI0Ny4zNiAyNDcuMzYxQzIxNy4yOTEgMjU1LjQ1MSAxOTIuMjMzIDI3OC45MSAxODMuNTk1IDMxMS4xNDlDMTc0Ljk1NyAzNDMuMzkxIDE4NC45MjcgMzc2LjIzMiAyMDYuOTI0IDM5OC4yNzRDMTk4Ljg5NiA0MjguMzU5IDIwNi42ODMgNDYxLjc4OSAyMzAuMjg0IDQ4NS4zOTFDMjUzLjg4
@@ -3801,13 +3820,13 @@ function dash(){
 }
 function reset(){releaseStick();controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0}
 function home(){run=false;modal.hidden=hud.hidden=true;menu.hidden=help.hidden=false;setup()}
-function start(){reset();left=60*options[3][v[3]];count=best=0;menu.hidden=help.hidden=true;hud.hidden=false;modal.hidden=true;run=true}
-function dialog(title,msg,label,action){releaseStick();run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
+function start(){reset();left=60*options[3][v[3]];count=best=0;menu.hidden=help.hidden=true;hud.hidden=false;positionPads();modal.hidden=true;run=true}
+function dialog(title,msg,label,action){releaseStick();run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(title==='PAUSED'?'<button onclick="editPads()">Controls</button>':'')+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
 function info(){dialog('HOW TO PLAY','Drag the joystick to dribble. Nudge it slightly to aim without moving. Press Pass or tap a teammate. Dash bursts in your movement direction. Control settles the ball and slows the timer in two- and three-touch games. Control follows the ball. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
 function stopGame(){if(run)dialog('PAUSED',count+' passes · Best streak '+best,'RESUME','modal.hidden=true;run=true')}
 document.onvisibilitychange=()=>{if(document.hidden)stopGame()}
 function pass(i){if(!run||delay||!points[i])return;if(target>=0){trapping=false;queued=i===target?-1:i;return}if(i!==holder){target=i;hold=0;slide=null;controlled=false;selectReceiver()}}
-onkeydown=e=>{if(e.key==='Escape'){if(run)stopGame();else if(!modal.hidden)modal.querySelector('button').click()}else pass(+e.key-1)}
+onkeydown=e=>{if(draft){if(e.key==='Escape')finishPads(false);return}if(e.key==='Escape'){if(run)stopGame();else if(!modal.hidden)modal.querySelector('button').click()}else pass(+e.key-1)}
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function move(a,b,s){let t=Math.min(1,s/(dist(a,b)||1));a.x+=(b.x-a.x)*t;a.y+=(b.y-a.y)*t}
 function update(dt){
@@ -3903,6 +3922,98 @@ oval(x,y,r*1.2,r*.38,'#11252466');c.save();c.translate(x,y-r);if(target>=0)c.rot
 oval(0,0,r+1,r+1,navy);oval(0,0,r,r,'white');for(let i=0;i<5;i++){c.rotate(tau/5);path([0,0,0,r],navy,1);oval(0,r*.87,r*.29,r*.18,navy)}oval(0,0,r*.36,r*.36,navy);c.restore()
 }
 requestAnimationFrame(frame)}
+const pads=[stick,kick,trap,burst],layoutKey='rondo.layout.v1'
+let layout={},draft=null,chosen=stick,drag=null,fromPause=false
+try{layout=JSON.parse(localStorage.getItem(layoutKey))||{}}catch{}
+function positionPads(){
+ const w=document.body.clientWidth,h=document.body.clientHeight
+ for(const pad of pads){
+  pad.removeAttribute('style')
+  const item=(draft||layout)[pad.id]
+  if(!item)continue
+  const size=pad.offsetWidth*item.scale/100
+  const x=Math.max(4,Math.min(w-size-4,w*item.x-size/2))
+  const y=Math.max(h*.2,Math.min(h-size-4,h*item.y-size/2))
+  Object.assign(pad.style,{left:x+'px',top:y+'px',bottom:'auto',right:'auto',width:size+'px',height:size+'px',fontSize:Math.max(10,Math.min(28,size*.21))+'px'})
+ }
+}
+function choosePad(pad){
+ chosen=pad
+ for(const p of pads)p.classList.toggle('picked',p===pad)
+ padName.textContent=pad===stick?'Joystick':pad.textContent
+ sizeInput.value=draft[pad.id]?.scale||100
+ amount.textContent=sizeInput.value+'%'
+}
+function editPads(){
+ fromPause=!hud.hidden
+ draft=JSON.parse(JSON.stringify(layout))
+ menu.hidden=help.hidden=modal.hidden=true
+ hud.hidden=editor.hidden=false
+ hud.classList.add('editing')
+ trap.disabled=burst.disabled=false
+ positionPads()
+ choosePad(stick)
+}
+function editItem(){
+ return draft[chosen.id] ||= {scale:100,x:(chosen.offsetLeft+chosen.offsetWidth/2)/document.body.clientWidth,y:(chosen.offsetTop+chosen.offsetHeight/2)/document.body.clientHeight}
+}
+function localPoint(e){
+ return portrait()?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY]
+}
+hud.addEventListener('pointerdown',e=>{
+ const pad=e.target.closest('.pad')
+ if(!draft||!pad)return
+ e.preventDefault()
+ e.stopPropagation()
+ if(drag)return
+ choosePad(pad)
+ const [x,y]=localPoint(e)
+ drag={id:e.pointerId,x:x-pad.offsetLeft-pad.offsetWidth/2,y:y-pad.offsetTop-pad.offsetHeight/2}
+ pad.setPointerCapture(e.pointerId)
+},true)
+hud.addEventListener('pointermove',e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const [x,y]=localPoint(e),item=editItem()
+ item.x=(x-drag.x)/document.body.clientWidth
+ item.y=(y-drag.y)/document.body.clientHeight
+ positionPads()
+})
+hud.addEventListener('lostpointercapture',e=>{if(drag?.id===e.pointerId)drag=null})
+sizeInput.oninput=()=>{
+ editItem().scale=Number(sizeInput.value)
+ amount.textContent=sizeInput.value+'%'
+ positionPads()
+}
+function finishPads(save){
+ notice.hidden=true
+ if(save){
+  const blocked=pads.some((a,i)=>pads.slice(i+1).some(b=>{
+   const dx=a.offsetLeft-b.offsetLeft+(a.offsetWidth-b.offsetWidth)/2
+   const dy=a.offsetTop-b.offsetTop+(a.offsetHeight-b.offsetHeight)/2
+   return Math.hypot(dx,dy)<Math.max(a.offsetWidth,b.offsetWidth)/2+5
+  }))
+  if(blocked){
+   notice.textContent='Move overlapping controls apart before saving.'
+   notice.hidden=false
+   return
+  }
+  layout=draft
+  try{localStorage.setItem(layoutKey,JSON.stringify(layout))}catch{
+   notice.textContent="Storage unavailable. Saved for this session only."
+   notice.hidden=false
+   setTimeout(()=>notice.hidden=true,4000)
+  }
+ }
+ draft=drag=null
+ editor.hidden=true
+ hud.classList.remove('editing')
+ chosen.classList.remove('picked')
+ if(fromPause)modal.hidden=false
+ else home()
+ positionPads()
+}
+window.addEventListener('resize',positionPads)
+
 setup();requestAnimationFrame(frame)
 </script>
 <!--Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow)
