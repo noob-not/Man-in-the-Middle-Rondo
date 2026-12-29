@@ -1,0 +1,32 @@
+# Rondo · Football Passes
+
+Keep the ball away from the red defender. Each completed pass adds a point. An interception or a touch timeout breaks your streak, but you keep your points until full time.
+
+## Play locally
+
+Download [index.html](index.html) using GitHub’s **Download raw file** button and open it in a browser. The game, mountain field and font are embedded in one file. No installation or internet connection is needed after downloading.
+
+On a phone, hold the screen sideways. Choose your rules and select **Start Match**.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Joystick | Aim at a teammate. The selected number turns yellow. |
+| Pass | Kick to the selected teammate. |
+| Tap or click a teammate, or press 1–5 | Pass directly to that player. |
+| Dash | Take a quick step toward the selected teammate once per possession. |
+| Control | Settle the ball and slow the touch timer. Unavailable in one-touch mode. |
+| Pause or Esc | Pause or resume the match. |
+
+For a first-time pass, select the next receiver while the ball is still travelling.
+
+## Match options
+
+Choose 3–5 passers, one of three difficulty levels and a 1, 2, 3 or 5 minute match. Mark the boundary with lines, cones, or slippers and stones.
+
+Each allowed touch gives you 0.95 seconds to pass. Free play removes the touch timer, but the defender can still win the ball.
+
+## Development
+
+The game uses HTML Canvas, CSS and JavaScript. Edit `index.html` and refresh the browser to test changes. The embedded Barlow Condensed font includes its SIL Open Font License at the end of the file.
