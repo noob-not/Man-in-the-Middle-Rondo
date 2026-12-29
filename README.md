@@ -10,6 +10,8 @@ On a phone, hold the screen sideways. Choose your rules and select **Start Match
 
 ## Controls
 
+Open **Controls** from setup or pause. Drag a control to move it, then use the slider to resize it. **Save** remembers the layout in your browser when local storage is available. **Cancel** discards edits. Choose **Reset** and **Save** to restore the defaults.
+
 | Input | Action |
 | --- | --- |
 | Joystick | Drag to move the ball carrier. Nudge lightly to aim without moving. The yellow number marks the receiver. Control follows the ball after a pass. |
