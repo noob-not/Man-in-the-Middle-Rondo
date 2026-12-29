@@ -14,7 +14,7 @@ Open **Controls** from setup or pause. Drag a control to move it, then use the s
 
 | Input | Action |
 | --- | --- |
-| Joystick | Drag to move the ball carrier. Nudge lightly to aim without moving. The yellow number marks the receiver. Control follows the ball after a pass. |
+| Joystick | Drag to move the ball carrier. Nudge lightly to aim without moving. A yellow downward triangle marks the selected receiver. Control follows the ball after a pass. |
 | Pass | Kick to the selected teammate. |
 | Tap or click a teammate, or press 1–5 | Pass directly to that player. |
 | Dash | Burst in the joystick direction once per possession. With the stick centered, dash toward the selected teammate. |
