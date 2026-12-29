@@ -50,7 +50,7 @@ article button{margin-top:3px}#help{padding:10px}
 <canvas id="field" aria-hidden="true"></canvas><span hidden id="fieldError">Field unavailable. Download and open the complete HTML file.</span><canvas id="pitch"></canvas>
 <section id="menu"><small>MAN IN THE MIDDLE</small><h1>RONDO<em>.</em></h1><div id="rules"></div><button class="primary" onclick="start()">START MATCH　➜</button></section>
 <button id="help" onclick="info()">ⓘ　How to play</button>
-<div hidden id="hud"><div id="score"></div><button id="pause" onclick="stopGame()">❚❚</button><div class="pad" id="stick" aria-label="Aim pass"><div id="knob"></div></div>
+<div hidden id="hud"><div id="score"></div><button id="pause" onclick="stopGame()">❚❚</button><div class="pad" id="stick" aria-label="Move and aim"><div id="knob"></div></div>
 <button class="pad" id="kick" onclick="pass(aim)">Pass</button>
 <button class="pad" id="trap" onclick="controlBall()">Control</button>
 <button class="pad" id="burst" onclick="dash()">Dash</button><footer id="tip"></footer></div>
@@ -3703,6 +3703,39 @@ points=Array.from({length:n},(_,i)=>{
 bases=points.map(p=>({...p}));reset()}
 function change(i,k){v[i]=(v[i]+k+options[i].length)%options[i].length;setup()}
 let aim=1,controlled=false,dashed=false,pointer=null,slide=null,bases=[]
+let drive={x:0,y:0}
+function releaseStick(){
+ drive={x:0,y:0}
+ pointer=null
+ knob.style.transform=''
+}
+function insidePitch(q){
+ if(bases.length===5){
+   const scale=Math.max(1,Math.hypot(q.x,q.y)/1.08)
+   return {x:q.x/scale,y:q.y/scale}
+ }
+ // Each side lies perpendicular to the bisector of its two vertices.
+ const result={...q}
+ bases.forEach((a,i)=>{
+   const b=bases[(i+1)%bases.length],x=a.x+b.x,y=a.y+b.y
+   const excess=(result.x-1.08*a.x)*x+(result.y-1.08*a.y)*y
+   if(excess>0){
+     result.x-=excess*x/(x*x+y*y)
+     result.y-=excess*y/(x*x+y*y)
+   }
+ })
+ return result
+}
+function dribble(dt){
+ const p=points[holder],q={...p}
+ if(slide)move(q,slide,dt*2.6)
+ else {q.x+=drive.x*dt*.87;q.y+=drive.y*dt*.87}
+ const dest=insidePitch(q)
+ if(points.every(other=>other===p||dist(dest,other)>.38||dist(dest,other)>dist(p,other)))Object.assign(p,dest)
+ else slide=null
+ if(slide&&dist(p,slide)<.001)slide=null
+ ball={...p}
+}
 function selectReceiver(){
  const from=target>=0?target:holder
  aim=(from+1)%points.length
@@ -3719,7 +3752,9 @@ function steer(e){
  const x=portrait()?dy0:dx0,y=portrait()?-dx0:dy0
  const length=Math.hypot(x,y),scale=Math.min(1,rect.width*.25/(length||1))
  knob.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
- if(length<5)return
+ const speed=Math.min(1,Math.max(0,(length/rect.width-.14)/.15))
+ drive={x:x*speed/(length||1),y:y*speed/(length||1)}
+ if(length<3)return
  const from=target>=0?target:holder
  let high=-Infinity
  points.forEach((p,i)=>{
@@ -3730,30 +3765,30 @@ function steer(e){
  })
 }
 stick.onpointermove=steer
-stick.onlostpointercapture=()=>{pointer=null;knob.style.transform=''}
+stick.onlostpointercapture=releaseStick
+stick.onpointercancel=releaseStick
+window.addEventListener('blur',releaseStick)
 function controlBall(){
  if(!run||delay||controlled||v[1]===1)return
  if(target>=0){queued=-1;trapping=true;return}
- controlled=true;hold=0;slide=null;move(points[holder],bases[holder],.12);ball={...points[holder]}
+ controlled=true;hold=0;slide=null;ball={...points[holder]}
 }
 let trapping=false
 function dash(){
  if(!run||delay||target>=0||dashed)return
  dashed=true
- const p=points[holder],a=Math.atan2(p.y,p.x)
- const sign=p.x*points[aim].y-p.y*points[aim].x>=0?1:-1
- if(points.length===5)slide={x:Math.cos(a+sign*.34),y:Math.sin(a+sign*.34)}
- else {
-   const next=bases[(holder-sign+bases.length)%bases.length]
-   slide={...p}
-   move(slide,next,.34)
- }
+ const p=points[holder],q={...p}
+ const speed=Math.hypot(drive.x,drive.y)
+ if(speed){q.x+=.34*drive.x/speed;q.y+=.34*drive.y/speed}
+ else move(q,points[aim],.34)
+ slide=insidePitch(q)
+ if(dist(p,slide)<.01){slide=null;dashed=false}
 }
-function reset(){controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0}
+function reset(){releaseStick();controlled=dashed=trapping=false;slide=null;points=bases.map(p=>({...p}));aim=1;holder=0;target=queued=-1;d={x:0,y:0};ball={...points[0]};hold=delay=0;chain=0}
 function home(){run=false;modal.hidden=hud.hidden=true;menu.hidden=help.hidden=false;setup()}
 function start(){reset();left=60*options[3][v[3]];count=best=0;menu.hidden=help.hidden=true;hud.hidden=false;modal.hidden=true;run=true}
-function dialog(title,msg,label,action){run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
-function info(){dialog('HOW TO PLAY','Aim the joystick at a teammate and press Pass, or tap them directly. Dash steps toward your target. Control settles the ball and slows the timer in two- and three-touch games. Control follows the ball. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
+function dialog(title,msg,label,action){releaseStick();run=false;modal.hidden=false;modal.innerHTML='<h2>'+title+'</h2><p>'+msg+'</p><button class="primary" onclick="'+action+'">'+label+'</button>'+(hud.hidden?'':'<button onclick="home()">Match setup</button>')}
+function info(){dialog('HOW TO PLAY','Drag the joystick to dribble. Nudge it slightly to aim without moving. Press Pass or tap a teammate. Dash bursts in your movement direction. Control settles the ball and slows the timer in two- and three-touch games. Control follows the ball. Keep it away from the red defender to build your streak.<br><br>Each touch starts with 0.95 seconds. Choose your next pass while the ball travels to play first time. Free play has no touch timer.','GOT IT','home()')}
 function stopGame(){if(run)dialog('PAUSED',count+' passes · Best streak '+best,'RESUME','modal.hidden=true;run=true')}
 document.onvisibilitychange=()=>{if(document.hidden)stopGame()}
 function pass(i){if(!run||delay||!points[i])return;if(target>=0){trapping=false;queued=i===target?-1:i;return}if(i!==holder){target=i;hold=0;slide=null;controlled=false;selectReceiver()}}
@@ -3765,7 +3800,7 @@ left-=dt
 if(left<=0){dialog('FULL TIME',count+' completed passes<br>Longest streak · '+best,'PLAY AGAIN','start()');return}
 if(delay){delay-=dt;if(delay<=0)reset();return}
 points.forEach((p,i)=>{if(i!==holder&&i!==target)move(p,bases[i],dt*.75)})
-if(slide){move(points[holder],slide,dt*2.6);ball={...points[holder]}}
+if(target<0)dribble(dt)
 move(d,ball,dt*[.45,.68,.94][v[4]])
 if(target>=0){move(ball,points[target],dt*3.15)}
 else hold+=dt*(controlled?.55:1)
@@ -3774,7 +3809,7 @@ if(stolen||v[1]&&hold>.95*v[1]){delay=1.1;tip.textContent=stolen?'Intercepted!':
 if(target>=0&&dist(ball,points[target])<.001){holder=target;target=-1;controlled=trapping;trapping=dashed=false;count++;best=Math.max(best,++chain);pass(queued);queued=-1}
 trap.disabled=v[1]===1||controlled||trapping
 burst.disabled=dashed||target>=0
-tip.textContent=trapping||controlled?'Ball controlled':queued>=0?'Queued pass to '+(queued+1):'Aim with joystick  •  Pass to '+(aim+1)
+tip.textContent=trapping||controlled?'Ball controlled':queued>=0?'Queued pass to '+(queued+1):'Move with joystick  •  Pass to '+(aim+1)
 }
 let X,Y,R,S,H
 const c=ctx,navy='#101933',yellow='#ffda36',tau=2*Math.PI
@@ -3787,7 +3822,7 @@ c.save();c.translate(x,y);c.scale(k,k)
 oval(-15,1,44,9,'#13322266')
 if(active||red||hover===i||queued===i||(!hud.hidden&&i===aim))oval(0,0,34,12,red?'#ff3545':active?'white':yellow,4)
 c.save();if(p.x>0)c.scale(-1,1)
-let step=red&&run&&!delay?Math.sin(t/65)*9:0
+let step=run&&!delay&&(red||active&&(slide||drive.x||drive.y))?Math.sin(t/65)*8:0
 for(let j of [-1,1]){
 let z=j*(14+step)
 path([j*8,-38,z,-21,z,-5],navy,12);path([j*8,-38,z,-21,z,-5],skin,9);path([z,-16,z,-6],'white',9);oval(z+2,-3,10,5,navy);path([z-4,-2,z+8,-2],yellow,2)}
